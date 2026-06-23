@@ -1,0 +1,2393 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>سوبر مغامر - النسخة العربية الحماسية</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cairo untuk Arab Moden & Press Start 2P untuk Gaya Retro -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #05070f;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+        }
+        .pixel-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+        button, canvas {
+            touch-action: manipulation;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.3);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #f59e0b;
+            border-radius: 3px;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(1deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+        @keyframes float-slow {
+            0% { transform: translateY(0px) scale(0.95); }
+            50% { transform: translateY(-5px) scale(0.97); }
+            100% { transform: translateY(0px) scale(0.95); }
+        }
+        .animate-float-slow {
+            animation: float-slow 5s ease-in-out infinite;
+        }
+        .neon-glow {
+            text-shadow: 0 0 10px rgba(239, 68, 68, 0.6), 0 0 20px rgba(245, 158, 11, 0.4);
+        }
+    </style>
+</head>
+<body class="w-screen h-screen flex items-center justify-center relative p-0 m-0 overflow-hidden">
+
+    <!-- BEKAS UTAMA PERMAINAN -->
+    <div id="game-container" class="relative w-full h-full max-w-[1024px] max-h-[576px] bg-[#090d16] overflow-hidden shadow-2xl md:rounded-2xl border-4 border-amber-500 flex flex-col items-center justify-center">
+        
+        <!-- CANVAS PERMAINAN -->
+        <canvas id="gameCanvas" width="800" height="450" class="w-full h-full block bg-[#d1f2d9]"></canvas>
+
+        <!-- PAPARAN ATAS (HUD) - باللغة العربية -->
+        <div id="game-hud" class="absolute top-0 left-0 right-0 p-3 flex justify-between items-center bg-gradient-to-b from-black/80 to-transparent pointer-events-none hidden select-none z-10" dir="rtl">
+            <div class="flex items-center gap-4 text-white text-xs md:text-sm font-bold">
+                <div class="bg-black/50 px-3 py-1.5 rounded-full flex items-center gap-2 border border-white/10">
+                    <span class="text-amber-400 font-extrabold"><i class="fa-solid fa-trophy text-sm animate-pulse"></i> النقاط:</span>
+                    <span id="hud-score" class="pixel-font text-amber-300">0000</span>
+                </div>
+                <div class="bg-black/50 px-3 py-1.5 rounded-full flex items-center gap-2 border border-white/10">
+                    <span class="text-yellow-400 font-extrabold"><i class="fa-solid fa-coins text-sm animate-bounce"></i> العملات:</span>
+                    <span id="hud-coins" class="pixel-font text-yellow-300">00</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4 text-white text-xs md:text-sm font-bold">
+                <div class="bg-black/50 px-3 py-1.5 rounded-full flex items-center gap-2 border border-white/10">
+                    <span class="text-red-500 font-extrabold"><i class="fa-solid fa-heart text-sm animate-pulse"></i> القلوب:</span>
+                    <span id="hud-lives" class="text-red-400 font-bold tracking-wider">❤❤❤</span>
+                </div>
+                <div class="bg-black/50 px-3 py-1.5 rounded-full flex items-center gap-2 border border-white/10">
+                    <span class="text-cyan-400 font-extrabold"><i class="fa-solid fa-stopwatch text-sm"></i> الوقت:</span>
+                    <span id="hud-timer" class="pixel-font text-cyan-300">120</span>
+                </div>
+                <div class="bg-amber-500/90 px-3 py-1.5 rounded-full border border-amber-300 text-slate-900 font-black shadow-md">
+                    <span>المستوى: <span id="hud-level">١</span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- NOTIFIKASI AMARAN PENINGKATAN CABARAN (CHALLENGE BANNER) -->
+        <div id="challenge-banner" class="absolute inset-0 flex items-center justify-center pointer-events-none z-30 hidden transition-all duration-500 opacity-0 transform scale-95">
+            <div class="bg-red-600/95 border-4 border-yellow-400 text-white px-8 py-4 rounded-2xl shadow-2xl text-center max-w-md">
+                <h3 class="text-yellow-300 text-lg font-black tracking-widest pixel-font animate-pulse mb-1">تحدي جديد!</h3>
+                <p id="challenge-banner-text" class="text-sm font-bold">احذر! زادت سرعة الأعداء الآن!</p>
+            </div>
+        </div>
+
+        <!-- PETUNJUK STATUS AKTIF POWER-UPS -->
+        <div id="powerup-status" class="absolute top-16 right-4 flex flex-col gap-2 pointer-events-none hidden z-10" dir="rtl">
+            <!-- Kebal (Star) Status -->
+            <div id="star-status" class="flex items-center gap-2 bg-yellow-500/90 border border-yellow-300 text-slate-900 font-extrabold text-xs px-3 py-1 rounded-full shadow-lg transition-all duration-300 transform scale-0">
+                <i class="fa-solid fa-star animate-spin"></i> الدرع الخارق: <span id="star-timer" class="pixel-font">10</span> ثوانٍ
+            </div>
+            <!-- Magnet Status -->
+            <div id="magnet-status" class="flex items-center gap-2 bg-pink-500/90 border border-pink-300 text-white font-extrabold text-xs px-3 py-1 rounded-full shadow-lg transition-all duration-300 transform scale-0">
+                <i class="fa-solid fa-magnet animate-bounce"></i> المغناطيس: <span id="magnet-timer" class="pixel-font">10</span> ثوانٍ
+            </div>
+        </div>
+
+        <!-- KAWALAN MOBILE (D-PAD & ACTION BUTTON) -->
+        <div id="mobile-controls" class="absolute bottom-4 left-4 right-4 flex justify-between items-end pointer-events-none z-20 hidden">
+            <!-- D-Pad Kiri / Kanan -->
+            <div class="flex gap-3 pointer-events-auto">
+                <button id="ctrl-left" class="w-14 h-14 rounded-2xl bg-slate-900/60 active:bg-amber-500 border-2 border-slate-700/80 active:border-amber-300 text-white text-2xl flex items-center justify-center transition shadow-lg backdrop-blur-sm">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </button>
+                <button id="ctrl-right" class="w-14 h-14 rounded-2xl bg-slate-900/60 active:bg-amber-500 border-2 border-slate-700/80 active:border-amber-300 text-white text-2xl flex items-center justify-center transition shadow-lg backdrop-blur-sm">
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+            <!-- Butang Lompat (A) -->
+            <div class="pointer-events-auto">
+                <button id="ctrl-jump" class="w-16 h-16 rounded-full bg-red-600/70 active:bg-red-500 border-4 border-slate-900 text-white font-black text-xl flex items-center justify-center shadow-2xl active:scale-90 transition transform origin-center">
+                    A
+                </button>
+            </div>
+        </div>
+
+        <!-- BUTANG MUTE & JEDA (PAUSE) -->
+        <div class="absolute top-16 left-4 flex gap-2 z-20">
+            <button id="btn-pause" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-750 border border-slate-600 text-white flex items-center justify-center transition shadow-lg hidden">
+                <i id="pause-icon" class="fa-solid fa-pause"></i>
+            </button>
+            <button id="btn-sound" class="w-8 h-8 rounded-full bg-slate-800/80 hover:bg-slate-750 border border-slate-600 text-white flex items-center justify-center transition shadow-lg">
+                <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+            </button>
+        </div>
+
+        <!-- POPUP KUIZ ARAB -->
+        <div id="quiz-overlay" class="absolute inset-0 bg-black/85 z-40 hidden flex items-center justify-center p-4">
+            <div class="bg-gradient-to-b from-slate-900 to-indigo-950 border-4 border-yellow-400 p-6 rounded-2xl max-w-lg w-full text-center shadow-2xl relative">
+                <div class="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-slate-950 px-6 py-1.5 rounded-full font-black text-xs tracking-wider pixel-font shadow-lg">
+                    سؤال مفاجئ ؟
+                </div>
+                <div class="text-right text-xs text-yellow-300 font-bold mb-3 mt-2" dir="rtl">
+                    السؤال <span id="quiz-question-num">1</span> من 10
+                </div>
+                <h3 id="quiz-question-text" class="text-xl md:text-2xl font-black text-white mb-6 leading-relaxed text-center" dir="rtl">
+                    مَنْ كَتَبَ الرِّسَالَةَ؟
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5" id="quiz-options-container" dir="rtl">
+                    <!-- Dinamik dimasukkan oleh JS -->
+                </div>
+                <div id="quiz-feedback" class="mt-4 text-sm font-bold hidden">
+                    <!-- Dinamik -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 1. MENU UTAMA (MAIN MENU) -->
+        <div id="menu-utama" class="absolute inset-0 bg-[#d1f2d9] flex flex-col items-center justify-between p-4 md:p-6 z-10 overflow-hidden">
+            <div class="absolute inset-0 bg-gradient-to-b from-[#d1f2d9] via-[#e2f9e9] to-[#d1f2d9]"></div>
+            
+            <div class="absolute top-10 left-10 w-24 h-8 bg-white/40 rounded-full blur-[1px]"></div>
+            <div class="absolute top-16 right-16 w-32 h-10 bg-white/40 rounded-full blur-[1px]"></div>
+
+            <!-- TAJUK UTAMA -->
+            <div class="relative w-full text-center mt-2 z-20">
+                <div class="flex flex-col items-center justify-center drop-shadow-[0_4px_12px_rgba(0,0,0,0.4)]">
+                    <span class="text-5xl md:text-7xl text-amber-500 font-extrabold uppercase tracking-tight neon-glow">سوبر مغامر</span>
+                    <span class="text-lg md:text-2xl text-cyan-500 font-black tracking-widest mt-1 uppercase">ADVENTURE</span>
+                </div>
+            </div>
+
+            <!-- SEKUMPULAN WATAK KARTUN SUT HITAM & SONGKOK (SVG) -->
+            <div class="relative w-full max-w-[420px] h-[150px] md:h-[190px] flex items-center justify-center z-15 mt-1">
+                <svg viewBox="0 0 200 100" class="w-full h-full filter drop-shadow-[0_8px_16px_rgba(0,0,0,0.3)]">
+                    <g class="animate-float" style="transform-origin: 100px 50px;">
+                        <!-- Kereta Sukan Merah -->
+                        <path d="M 60,75 L 140,75 L 140,60 L 120,60 L 110,48 L 90,48 L 80,60 L 60,60 Z" fill="#e03131" stroke="#000000" stroke-width="2.5" />
+                        <!-- Cermin Depan Kereta -->
+                        <path d="M 110,48 L 122,60 L 110,60 Z" fill="#a5d8ff" stroke="#000000" stroke-width="1.5" />
+                        <!-- Jalur Kuning Kereta -->
+                        <rect x="70" y="65" width="40" height="5" fill="#fcc419" />
+                        <!-- Roda Kereta -->
+                        <circle cx="80" cy="75" r="10" fill="#1a1b23" stroke="#000000" stroke-width="2" />
+                        <circle cx="80" cy="75" r="4" fill="#ced4da" />
+                        <circle cx="120" cy="75" r="10" fill="#1a1b23" stroke="#000000" stroke-width="2" />
+                        <circle cx="120" cy="75" r="4" fill="#ced4da" />
+
+                        <!-- PEMANDU BER-SONGKOK -->
+                        <!-- Kepala -->
+                        <ellipse cx="98" cy="40" rx="10" ry="11" fill="#ffd8a8" stroke="#000000" stroke-width="2" />
+                        <!-- Rambut Keriting Lebat Hitam -->
+                        <path d="M 87,35 C 84,40 85,48 89,45" fill="#000000" stroke="#000000" stroke-width="1.5" />
+                        <path d="M 89,42 C 86,45 87,51 91,48" fill="#000000" stroke="#000000" stroke-width="1.5" />
+                        <!-- Songkok Hitam -->
+                        <path d="M 90,31 L 106,31 L 104,18 L 92,18 Z" fill="#1a1b23" stroke="#000000" stroke-width="2" />
+                        <!-- Mata & Alis -->
+                        <ellipse cx="94" cy="38" rx="1.2" ry="1.8" fill="#000000" />
+                        <ellipse cx="102" cy="38" rx="1.2" ry="1.8" fill="#000000" />
+                        <!-- Mulut -->
+                        <path d="M 95,44 Q 98,47 101,44" fill="none" stroke="#000000" stroke-width="1.5" stroke-linecap="round" />
+                        <!-- Suit Hitam -->
+                        <path d="M 90,51 L 106,51 L 104,60 L 92,60 Z" fill="#1e293b" stroke="#000000" stroke-width="2" />
+                        <!-- Kolar kemeja putih -->
+                        <path d="M 95,51 L 98,55 L 101,51" fill="#ffffff" />
+                        <!-- Tali Leher Hitam -->
+                        <path d="M 97,54 L 99,54 L 99.5,59 L 98,61 L 96.5,59 Z" fill="#000000" />
+                    </g>
+                </svg>
+            </div>
+
+            <!-- INPUT NAMA PEMAIN -->
+            <div class="relative w-full max-w-[280px] bg-white/80 border-2 border-emerald-500 rounded-2xl p-4 shadow-xl z-20">
+                <label class="block text-center text-xs text-emerald-800 font-extrabold uppercase tracking-widest mb-2">أدخل اسمك الكريم</label>
+                <input type="text" id="global-player-name" maxlength="12" value="بطل" class="w-full bg-white border border-emerald-300 rounded-xl py-2 px-3 text-center font-black text-emerald-900 text-base focus:outline-none focus:border-emerald-500 uppercase tracking-widest shadow-inner" />
+            </div>
+
+            <!-- BUTANG-BUTANG MENU UTAMA -->
+            <div class="flex flex-col gap-2.5 w-full max-w-xs z-20 mb-2">
+                <button id="btn-start" class="group relative px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black text-lg rounded-xl shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/40 transform hover:-translate-y-1 transition duration-200">
+                    <span class="absolute right-4 group-hover:translate-x-1 transition-transform"><i class="fa-solid fa-play"></i></span>
+                    ابدأ اللعب الآن
+                </button>
+                <div class="grid grid-cols-3 gap-2">
+                    <button id="btn-how" class="py-2 bg-white/80 hover:bg-white text-emerald-800 text-xs font-bold rounded-lg border border-emerald-300 transition">
+                        طريقة اللعب
+                    </button>
+                    <button id="btn-leaderboard" class="py-2 bg-white/80 hover:bg-white text-amber-600 text-xs font-bold rounded-lg border border-emerald-300 transition flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-crown text-[10px]"></i> المتصدرين
+                    </button>
+                    <button id="btn-settings" class="py-2 bg-white/80 hover:bg-white text-slate-700 text-xs font-bold rounded-lg border border-emerald-300 transition flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-gear text-[10px]"></i> الصوت
+                    </button>
+                </div>
+            </div>
+            
+            <div class="relative text-[9px] text-emerald-800 font-bold tracking-wider uppercase z-20">Senior Game Developer UI v2.5 • 60 FPS Engine</div>
+        </div>
+
+        <!-- 2. SKRIN CARA BERMAIN (HOW TO PLAY) -->
+        <div id="menu-cara" class="absolute inset-0 bg-emerald-950/95 flex flex-col items-center justify-center p-6 z-15 hidden text-white">
+            <h2 class="text-2xl font-black text-amber-400 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-gamepad"></i> التحكم وطريقة اللعب
+            </h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-2xl text-right text-sm text-slate-300 mb-6">
+                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
+                    <h3 class="font-bold text-white mb-2 text-emerald-400 flex items-center gap-1.5" dir="rtl">
+                        <i class="fa-solid fa-keyboard"></i> لوحة المفاتيح (كمبيوتر)
+                    </h3>
+                    <ul class="space-y-1.5 text-xs">
+                        <li><span class="bg-slate-800 px-2 py-0.5 rounded font-mono text-white text-[11px] border border-slate-700">←</span> التحرك لليسار</li>
+                        <li><span class="bg-slate-800 px-2 py-0.5 rounded font-mono text-white text-[11px] border border-slate-700">→</span> التحرك لليمين</li>
+                        <li><span class="bg-slate-800 px-3 py-0.5 rounded font-mono text-white text-[11px] border border-slate-700">المسافة</span> القفز / قفز مزدوج</li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800">
+                    <h3 class="font-bold text-white mb-2 text-cyan-400 flex items-center gap-1.5" dir="rtl">
+                        <i class="fa-solid fa-mobile-screen-button"></i> الهاتف الذكي (اللمس)
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-2">استخدم الأزرار الافتراضية الظاهرة أسفل الشاشة:</p>
+                    <ul class="space-y-1.5 text-xs">
+                        <li>الأسهم <i class="fa-solid fa-arrow-left"></i> / <i class="fa-solid fa-arrow-right"></i> للتحرك يمينًا ويسارًا</li>
+                        <li>الزر الدائري (A) للقفز والقفز المزدوج</li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 md:col-span-2">
+                    <h3 class="font-bold text-white mb-2 text-yellow-400 flex items-center gap-1.5" dir="rtl">
+                        <i class="fa-solid fa-cubes"></i> ميكانيكا الصناديق والمفاجآت
+                    </h3>
+                    <ul class="space-y-1 text-xs text-slate-300">
+                        <li>🎁 <strong class="text-yellow-300">صناديق الاستفهام (؟):</strong> اقفز واضربها من الأسفل لتجيب على أسئلة النحو! الإجابة الصحيحة تمنحك <span class="text-emerald-400 font-bold">+50 نقطة</span> وقدرات خاصة!</li>
+                        <li>🍄 <strong class="text-orange-400">فطر استعادة الحياة:</strong> اجمع الفطر البرتقالي من فوق المنصات لاستعادة نقاط القلوب المفقودة!</li>
+                    </ul>
+                </div>
+            </div>
+
+            <button id="btn-cara-back" class="px-6 py-2.5 bg-emerald-800 hover:bg-emerald-750 text-white font-bold rounded-xl border border-emerald-700 transition">
+                العودة للقائمة الرئيسية
+            </button>
+        </div>
+
+        <!-- 3. SKRIN LEADERBOARD (PAPAN PENDAHULU) -->
+        <div id="menu-rank" class="absolute inset-0 bg-emerald-950/95 flex flex-col items-center justify-center p-6 z-15 hidden text-white">
+            <h2 class="text-2xl font-black text-amber-400 mb-2 flex items-center gap-2">
+                <i class="fa-solid fa-crown text-amber-500"></i> لوحة الصدارة - أفضل 10 لاعبين
+            </h2>
+            <p class="text-xs text-slate-400 mb-4">يتم حفظ النقاط تلقائيًا في ذاكرة المتصفح</p>
+
+            <div class="w-full max-w-md bg-slate-900/80 rounded-xl border border-slate-800 overflow-hidden mb-6">
+                <!-- Header Papan -->
+                <div class="grid grid-cols-12 gap-2 bg-slate-800 px-4 py-2 text-xs font-extrabold uppercase text-slate-300">
+                    <span class="col-span-2 text-center">المركز</span>
+                    <span class="col-span-6 text-right">اسم اللاعب</span>
+                    <span class="col-span-4 text-left">النقاط</span>
+                </div>
+                <!-- Senarai Peringkat -->
+                <div id="leaderboard-list" class="max-h-[200px] overflow-y-auto text-sm divide-y divide-slate-800/50">
+                    <div class="grid grid-cols-12 gap-2 px-4 py-2.5 text-slate-400 text-center">
+                        <span class="col-span-12 text-center text-xs italic py-4">لا توجد سجلات مسجلة حالياً. كن أول من يضع اسمه!</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button id="btn-clear-rank" class="px-4 py-2.5 bg-red-950 hover:bg-red-900/80 text-red-300 font-bold rounded-xl border border-red-800 text-xs transition">
+                    مسح السجلات
+                </button>
+                <button id="btn-rank-back" class="px-6 py-2.5 bg-slate-800 hover:bg-slate-750 text-white font-bold rounded-xl border border-slate-700 transition text-xs">
+                    العودة للقائمة
+                </button>
+            </div>
+        </div>
+
+        <!-- CUSTOM POPUP MODAL UNTUK PEMBERSIHAN REKOD -->
+        <div id="custom-confirm-modal" class="absolute inset-0 bg-black/80 z-50 flex items-center justify-center text-white hidden">
+            <div class="bg-slate-900 border-2 border-red-500 p-6 rounded-2xl max-w-xs w-full text-center shadow-2xl">
+                <h3 class="text-xl font-black text-red-500 mb-2">تأكيد الحذف</h3>
+                <p class="text-xs text-slate-300 mb-6">هل أنت متأكد تماماً من رغبتك في حذف جميع السجلات؟</p>
+                <div class="flex gap-3 justify-center">
+                    <button id="confirm-yes" class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white font-bold rounded-lg text-xs transition">تأكيد الحذف</button>
+                    <button id="confirm-no" class="px-4 py-2 bg-slate-800 hover:bg-slate-750 text-slate-300 font-bold rounded-lg text-xs transition">إلغاء</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. SKRIN TETAPAN (SETTINGS) -->
+        <div id="menu-tetapan" class="absolute inset-0 bg-emerald-950/95 flex flex-col items-center justify-center p-6 z-15 hidden text-white">
+            <h2 class="text-2xl font-black text-amber-400 mb-6 flex items-center gap-2">
+                <i class="fa-solid fa-gear"></i> إعدادات الصوت والموسيقى
+            </h2>
+
+            <div class="w-full max-w-xs space-y-5 mb-8">
+                <!-- Kawalan Audio -->
+                <div class="flex items-center justify-between bg-slate-900/80 p-4 rounded-xl border border-slate-800">
+                    <span class="font-bold text-sm"><i class="fa-solid fa-music text-cyan-400 w-5"></i> موسيقى الخلفية</span>
+                    <button id="setting-bgm-toggle" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition">
+                        مفعّل
+                    </button>
+                </div>
+                
+                <div class="flex items-center justify-between bg-slate-900/80 p-4 rounded-xl border border-slate-800">
+                    <span class="font-bold text-sm"><i class="fa-solid fa-volume-high text-yellow-400 w-5"></i> المؤثرات الصوتية</span>
+                    <button id="setting-sfx-toggle" class="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition">
+                        مفعّل
+                    </button>
+                </div>
+                
+                <div class="text-center text-xs text-slate-500">
+                    *تولد الموسيقى وتعمل محلياً عبر تقنية Web Audio API دون الحاجة للإنترنت!
+                </div>
+            </div>
+
+            <button id="btn-tetapan-back" class="px-6 py-2.5 bg-slate-800 hover:bg-emerald-750 text-white font-bold rounded-xl border border-slate-700 transition">
+                حفظ وإغلاق
+            </button>
+        </div>
+
+        <!-- 6. SKRIN LEVEL COMPLETE (SKRIN KEMENANGAN LEVEL) -->
+        <div id="menu-victory" class="absolute inset-0 bg-black/90 flex flex-col items-center justify-center p-6 z-15 hidden text-white text-center">
+            <div class="animate-bounce text-5xl mb-3">🎉</div>
+            <h1 class="text-3xl md:text-4xl font-black text-yellow-400 uppercase tracking-wide">تهانينا الحارة!</h1>
+            <h2 class="text-lg md:text-xl font-bold text-emerald-400 mt-1" id="victory-title">اكتمل المستوى 1</h2>
+            
+            <div class="my-6 space-y-2 bg-slate-900/60 px-8 py-4 rounded-xl border border-slate-800 max-w-sm w-full text-sm">
+                <div class="flex justify-between text-slate-300">
+                    <span>النقاط المكتسبة:</span>
+                    <span id="v-base-score" class="pixel-font text-white">0</span>
+                </div>
+                <div class="flex justify-between text-slate-300 border-b border-slate-800 pb-2 mb-2">
+                    <span>مكافأة الوقت (<span id="v-time-left">0</span> ثانية):</span>
+                    <span id="v-bonus-score" class="pixel-font text-emerald-400">+0</span>
+                </div>
+                <div class="flex justify-between text-lg font-bold text-yellow-300">
+                    <span>إجمالي النقاط:</span>
+                    <span id="v-total-score" class="pixel-font">0</span>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-3 w-full max-w-xs items-center">
+                <button id="btn-victory-next" class="w-full px-6 py-3.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-base rounded-xl shadow-lg hover:shadow-emerald-500/30 transform hover:-translate-y-0.5 transition duration-150">
+                    مواصلة المغامرة <i class="fa-solid fa-arrow-left mr-1"></i>
+                </button>
+                <button id="btn-victory-menu" class="w-full px-6 py-3 bg-slate-800 hover:bg-slate-750 text-slate-300 font-bold rounded-xl border border-slate-700 transition">
+                    العودة للقائمة الرئيسية
+                </button>
+            </div>
+        </div>
+
+        <!-- 7. SKRIN GAME OVER -->
+        <div id="menu-gameover" class="absolute inset-0 bg-[#0f0404] flex flex-col items-center justify-between p-4 md:p-6 z-15 hidden text-white text-center overflow-hidden">
+            <!-- Langit Merah membara di belakang skrin Game Over -->
+            <div class="absolute inset-0 bg-gradient-to-b from-[#450a0a] via-[#1c0202] to-[#020000]"></div>
+            <!-- Istana Bowser Berasap -->
+            <div class="absolute inset-0 opacity-15 bg-[radial-gradient(circle_at_bottom,_var(--tw-gradient-stops))] from-red-600 via-transparent to-transparent pointer-events-none"></div>
+            
+            <div class="relative w-full text-center mt-2 z-20">
+                <div class="text-4xl md:text-5xl font-black text-red-600 uppercase tracking-wider pixel-font drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]">انتهت اللعبة!</div>
+                <p class="text-xs text-slate-400 mt-1 uppercase font-semibold">توقفت المهمة مؤقتاً، ولكن الأمل في النصر مستمر!</p>
+            </div>
+            
+            <!-- SEKUMPULAN WATAK MARIO SEDIH DI LATAR BELAKANG GAME OVER (SVG) -->
+            <div class="relative w-full max-w-[380px] h-[160px] flex items-center justify-center z-15">
+                <svg viewBox="0 0 200 100" class="w-full h-full filter drop-shadow-[0_8px_16px_rgba(0,0,0,0.8)] opacity-75">
+                    <g transform="translate(40, 10)">
+                        <ellipse cx="60" cy="55" rx="14" ry="12" fill="#fdba74" />
+                        <ellipse cx="55" cy="51" rx="1.5" ry="2" fill="#475569" />
+                        <ellipse cx="65" cy="51" rx="1.5" ry="2" fill="#475569" />
+                        <path d="M 55,60 Q 60,56 65,60" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" />
+                    </g>
+                </svg>
+            </div>
+
+            <!-- Paparan Skor Akhir -->
+            <div class="relative bg-black/60 border border-red-500/30 rounded-xl px-6 py-3 w-full max-w-xs z-20">
+                <span class="text-xs text-slate-400 font-bold uppercase block mb-1">النقاط النهائية:</span>
+                <span id="go-score" class="pixel-font text-2xl text-red-500">0000</span>
+            </div>
+
+            <div class="flex flex-col gap-2.5 w-full max-w-xs z-20 mb-2">
+                <button id="btn-gameover-retry" class="px-6 py-3 bg-gradient-to-r from-red-600 to-amber-600 text-white font-black text-md rounded-xl shadow-lg transition transform hover:-translate-y-0.5">
+                    حاول مجدداً <i class="fa-solid fa-rotate-right ml-1"></i>
+                </button>
+                <button id="btn-gameover-menu" class="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold rounded-xl border border-slate-800 transition">
+                    العودة للقائمة الرئيسية
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- AUDIO SYNTHESIS ENGINE & LOGIK PERMAINAN -->
+    <script>
+        class AudioSynth {
+            constructor() {
+                this.ctx = null;
+                this.bgmEnabled = true;
+                this.sfxEnabled = true;
+                this.bgmNode = null;
+                this.isPlayingBgm = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playSFX(type) {
+                if (!this.sfxEnabled) return;
+                this.init();
+                const now = this.ctx.currentTime;
+                
+                switch (type) {
+                    case 'jump':
+                        this.playTone(180, 450, 0.12, 'sine', now);
+                        break;
+                    case 'coin':
+                        this.playTone(987.77, 1318.51, 0.15, 'sine', now);
+                        break;
+                    case 'correct':
+                        this.playTone(523.25, 523.25, 0.1, 'square', now, () => {
+                            this.playTone(659.25, 659.25, 0.1, 'square', now + 0.1, () => {
+                                this.playTone(783.99, 1046.50, 0.25, 'square', now + 0.2);
+                            });
+                        });
+                        break;
+                    case 'wrong':
+                        this.playTone(200, 80, 0.4, 'sawtooth', now);
+                        break;
+                    case 'powerup':
+                        this.playTone(300, 900, 0.25, 'sawtooth', now);
+                        break;
+                    case 'hurt':
+                        this.playTone(150, 40, 0.35, 'sawtooth', now);
+                        break;
+                    case 'win':
+                        this.playTone(523, 1046, 0.5, 'triangle', now);
+                        break;
+                }
+            }
+
+            playTone(startFreq, endFreq, duration, type, startTime, callback) {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+
+                osc.type = type;
+                osc.frequency.setValueAtTime(startFreq, startTime);
+                osc.frequency.exponentialRampToValueAtTime(endFreq, startTime + duration);
+
+                gain.gain.setValueAtTime(0.12, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, startTime + duration);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                osc.start(startTime);
+                osc.stop(startTime + duration);
+
+                if (callback) {
+                    setTimeout(callback, duration * 1000);
+                }
+            }
+
+            /* MUZIK DJ BALADA BOA DENGAN TEMPO 132 BPM */
+            startBGM() {
+                if (!this.bgmEnabled || this.isPlayingBgm) return;
+                this.init();
+                this.isPlayingBgm = true;
+
+                // Melodi "Tche tcherere tche tche" tersintesis rancak
+                let notes = [
+                    329.63, 329.63, 293.66, 329.63, 0, 293.66, 261.63, 220.00,
+                    220.00, 220.00, 196.00, 220.00, 0, 246.94, 261.63, 293.66,
+                    329.63, 329.63, 293.66, 329.63, 0, 293.66, 261.63, 220.00,
+                    392.00, 392.00, 392.00, 392.00, 329.63, 293.66, 261.63, 220.00
+                ];
+                let tempo = 132;
+                let step = 60 / tempo / 2;
+                let index = 0;
+
+                this.bgmInterval = setInterval(() => {
+                    if (!this.isPlayingBgm || !this.bgmEnabled) return;
+                    let f = notes[index];
+                    if (f > 0) {
+                        this.playTone(f, f, step * 0.85, 'sawtooth', this.ctx.currentTime);
+                        
+                        // Drum beat sintetik kecil untuk getaran DJ rancak
+                        if (index % 4 === 0) {
+                            this.playTone(80, 30, 0.05, 'triangle', this.ctx.currentTime);
+                        }
+                    }
+                    index = (index + 1) % notes.length;
+                }, step * 1000);
+            }
+
+            stopBGM() {
+                this.isPlayingBgm = false;
+                if (this.bgmInterval) {
+                    clearInterval(this.bgmInterval);
+                }
+            }
+        }
+
+        const gameAudio = new AudioSynth();
+
+        let leaderboard = [];
+        try {
+            const saved = localStorage.getItem('mugamir_leaderboard');
+            if (saved) leaderboard = JSON.parse(saved);
+        } catch(e) {
+            console.log("Storage error");
+        }
+        if (leaderboard.length === 0) {
+            leaderboard = [
+                { name: "مغامر", score: 1950 },
+                { name: "مالك", score: 1420 },
+                { name: "أمير", score: 1100 }
+            ];
+        }
+
+        function renderLeaderboard() {
+            const listContainer = document.getElementById('leaderboard-list');
+            listContainer.innerHTML = '';
+            const sorted = [...leaderboard].sort((a,b) => b.score - a.score).slice(0, 10);
+            
+            sorted.forEach((item, index) => {
+                let rankColor = "text-slate-400";
+                let rankBadge = `${index + 1}`;
+                if (index === 0) { rankColor = "text-yellow-400 font-extrabold"; rankBadge = "👑 1"; }
+                else if (index === 1) { rankColor = "text-slate-300 font-bold"; rankBadge = "🥈 2"; }
+                else if (index === 2) { rankColor = "text-amber-600 font-bold"; rankBadge = "🥉 3"; }
+
+                const row = document.createElement('div');
+                row.className = "grid grid-cols-12 gap-2 px-4 py-3 text-xs md:text-sm items-center hover:bg-slate-800/30 transition";
+                row.innerHTML = `
+                    <span class="col-span-2 text-center font-black ${rankColor}">${rankBadge}</span>
+                    <span class="col-span-6 font-bold tracking-wider text-right">${item.name}</span>
+                    <span class="col-span-4 text-left font-black text-amber-400 pixel-font">${item.score}</span>
+                `;
+                listContainer.appendChild(row);
+            });
+        }
+
+        function addScoreToLeaderboard(name, score) {
+            leaderboard.push({ name: name.toUpperCase() || 'بطل', score: score });
+            try {
+                localStorage.setItem('mugamir_leaderboard', JSON.stringify(leaderboard));
+            } catch(e) {}
+            renderLeaderboard();
+        }
+
+        /* KUIZ BAHASA ARAB MENGENAI AL-FAIL & NAIB AL-FAIL */
+        const quizBank = [
+            {
+                q: "مَا الْفَاعِلُ؟",
+                num: 1,
+                options: [
+                    "أ. اسْمٌ يَدُلُّ عَلَى زَمَانِ الْفِعْلِ",
+                    "ب. اسْمٌ يَدُلُّ عَلَى مَنْ قَامَ بِالْفِعْلِ",
+                    "ج. اسْمٌ يَدُلُّ عَلَى مَكَانِ الْفِعْلِ",
+                    "د. اسْمٌ يَدُلُّ عَلَى الْمَفْعُولِ بِهِ"
+                ],
+                correct: 1
+            },
+            {
+                q: "مَا نَائِبُ الْفَاعِلِ؟",
+                num: 2,
+                options: [
+                    "أ. اسْمٌ يَقَعُ بَعْدَ حَرْفِ الْجَرِّ",
+                    "ب. اسْمٌ يَحِلُّ مَحَلَّ الْفَاعِلِ بَعْدَ حَذْفِهِ",
+                    "ج. اسْمٌ مَنْصُوبٌ",
+                    "د. فِعْلٌ مَاضٍ"
+                ],
+                correct: 1
+            },
+            {
+                q: "مَا الْفَاعِلُ فِي الْجُمْلَةِ: كَتَبَ الطَّالِبُ الدَّرْسَ؟",
+                num: 3,
+                options: [
+                    "أ. كَتَبَ",
+                    "ب. الطَّالِبُ",
+                    "ج. الدَّرْسَ",
+                    "د. لا شَيْءَ مِمَّا ذُكِرَ"
+                ],
+                correct: 1
+            },
+            {
+                q: "مَا نَائِبُ الْفَاعِلِ فِي الْجُمْلَةِ: كُتِبَ الدَّرْسُ؟",
+                num: 4,
+                options: [
+                    "أ. كُتِبَ",
+                    "ب. الدَّرْسُ",
+                    "ج. الْفَاعِلُ",
+                    "د. لا يُوجَدُ"
+                ],
+                correct: 1
+            },
+            {
+                q: "مَا عَلَامَةُ رَفْعِ الْفَاعِلِ فِي الْأَصْلِ؟",
+                num: 5,
+                options: [
+                    "أ. الْفَتْحَةُ",
+                    "ب. الْكَسْرَةُ",
+                    "ج. الضَّمَّةُ",
+                    "د. السُّكُونُ"
+                ],
+                correct: 2
+            },
+            {
+                q: "مَا نَائِبُ الْفَاعِلِ فِي الْجُمْلَةِ: فُتِحَ الْبَابُ؟",
+                num: 6,
+                options: [
+                    "أ. فُتِحَ",
+                    "ب. الْبَابُ",
+                    "ج. لا يُوجَدُ",
+                    "د. الْفَاعِلُ"
+                ],
+                correct: 1
+            },
+            {
+                q: "مَا الْقَاسِمُ الْمُشْتَرَكُ بَيْنَ الْفَاعِلِ وَنَائِبِ الْفَاعِلِ؟",
+                num: 7,
+                options: [
+                    "أ. كِلَاهُمَا مَنْصُوبٌ",
+                    "ب. كِلَاهُمَا مَجْرُورٌ",
+                    "ج. كِلَاهُمَا مَرْفُوعٌ",
+                    "د. كِلَاهُمَا مَجْزُومٌ"
+                ],
+                correct: 2
+            },
+            {
+                q: "أَيُّ جُمْلَةٍ تَحْتَوِي عَلَى نَائِبِ الْفَاعِلِ؟",
+                num: 8,
+                options: [
+                    "أ. قَرَأَ أَحْمَدُ الْكِتَابَ",
+                    "ب. شَرِبَ الطِّفْلُ الْحَلِيبَ",
+                    "ج. كُسِرَ الزُّجَاجُ",
+                    "د. ذَهَبَ الطَّالِبُ"
+                ],
+                correct: 2
+            },
+            {
+                q: "مَا إِعْرَابُ كَلِمَةِ السَّيَّارَةُ فِي جُمْلَةِ: غُسِلَتِ السَّيَّارَةُ؟",
+                num: 9,
+                options: [
+                    "أ. مَفْعُولٌ بِهِ",
+                    "ب. فَاعِلٌ",
+                    "ج. نَائِبُ فَاعِلٍ",
+                    "د. خَبَرٌ"
+                ],
+                correct: 2
+            },
+            {
+                q: "أَيُّ جُمْلَةٍ تَحْتَوِي عَلَى فَاعِلٍ؟",
+                num: 10,
+                options: [
+                    "أ. كُتِبَ الدَّرْسُ",
+                    "ب. فُتِحَ الْبَابُ",
+                    "ج. حَفِظَ الطَّالِبُ الْقُرْآنَ",
+                    "د. غُسِلَتِ السَّيَّارَةُ"
+                ],
+                correct: 2
+            }
+        ];
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // State Global Permainan
+        let isPlaying = false;
+        let isPaused = false;
+        let score = 0;
+        let coins = 0;
+        let lives = 3;
+        let timer = 120;
+        let level = 1;
+        let currentQuizIndex = 0;
+        let timerInterval = null;
+        let animationFrameId = null;
+
+        // Entiti Permainan
+        let player;
+        let platforms = [];
+        let questionBlocks = [];
+        let coinsList = [];
+        let enemies = [];
+        let spikes = [];
+        let flagPole;
+        
+        let extraMushrooms = []; 
+        let bgParticles = [];    
+
+        // Cabaran udara Level 3
+        let birdEnemies = [];
+        let birdProjectiles = [];
+
+        // Sistem Naga Raksasa Akhir Level 3
+        let dragonChase = {
+            x: -1000,
+            width: 240,
+            wiggleY: 0,
+            shootCooldown: 100,
+            projectiles: []
+        };
+
+        // Camera Scroll
+        let scrollOffset = 0;
+        const levelWidth = 3000;
+
+        const keys = { left: false, right: false, jump: false };
+
+        class Player {
+            constructor() {
+                this.x = 100;
+                this.y = 200;
+                this.width = 46; 
+                this.height = 42;
+                this.vx = 0;
+                this.vy = 0;
+                this.speed = 4.8;
+                this.gravity = 0.42;
+                this.jumpStrength = -10.2;
+                this.isGrounded = false;
+                this.jumpCount = 0;
+                this.wheelRotation = 0;
+
+                this.starTime = 0;   
+                this.magnetTime = 0; 
+                this.facingRight = true;
+                this.smokeParticles = [];
+            }
+
+            update() {
+                if (keys.left) {
+                    this.vx = -this.speed;
+                    this.facingRight = false;
+                    this.wheelRotation -= 0.18;
+                    this.addSmoke();
+                } else if (keys.right) {
+                    this.vx = this.speed;
+                    this.facingRight = true;
+                    this.wheelRotation += 0.18;
+                    this.addSmoke();
+                } else {
+                    this.vx *= 0.85; 
+                }
+
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x < 0) this.x = 0;
+                if (this.x > levelWidth - this.width) this.x = levelWidth - this.width;
+
+                // Update smoke
+                for (let i = this.smokeParticles.length - 1; i >= 0; i--) {
+                    let p = this.smokeParticles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.alpha -= 0.03;
+                    p.size += 0.25;
+                    if (p.alpha <= 0) {
+                        this.smokeParticles.splice(i, 1);
+                    }
+                }
+
+                if (this.starTime > 0) {
+                    this.starTime -= 1/60;
+                    document.getElementById('star-timer').innerText = Math.ceil(this.starTime);
+                    if (this.starTime <= 0) {
+                        document.getElementById('star-status').classList.remove('scale-100');
+                        document.getElementById('star-status').classList.add('scale-0');
+                    }
+                }
+                if (this.magnetTime > 0) {
+                    this.magnetTime -= 1/60;
+                    document.getElementById('magnet-timer').innerText = Math.ceil(this.magnetTime);
+                    if (this.magnetTime <= 0) {
+                        document.getElementById('magnet-status').classList.remove('scale-100');
+                        document.getElementById('magnet-status').classList.add('scale-0');
+                    }
+                }
+
+                if (this.y > canvas.height + 60) {
+                    this.takeDamage(true);
+                }
+            }
+
+            addSmoke() {
+                if (Math.random() < 0.4) {
+                    let emitX = this.facingRight ? this.x : this.x + this.width;
+                    this.smokeParticles.push({
+                        x: emitX,
+                        y: this.y + this.height - 12,
+                        vx: (this.facingRight ? -1 : 1) * (0.5 + Math.random()),
+                        vy: -0.2 - Math.random() * 0.5,
+                        size: 4 + Math.random() * 4,
+                        alpha: 0.8
+                    });
+                }
+            }
+
+            jump() {
+                if (this.isGrounded) {
+                    this.vy = this.jumpStrength;
+                    this.isGrounded = false;
+                    this.jumpCount = 1;
+                    gameAudio.playSFX('jump');
+                } else if (this.jumpCount < 2) {
+                    this.vy = this.jumpStrength * 0.85;
+                    this.jumpCount = 2;
+                    gameAudio.playSFX('jump');
+                }
+            }
+
+            takeDamage(instantDeath = false) {
+                if (this.starTime > 0 && !instantDeath) return;
+
+                gameAudio.playSFX('hurt');
+                lives--;
+                updateHUD();
+
+                if (lives <= 0) {
+                    endGame(false);
+                } else {
+                    this.x = Math.max(100, this.x - 220);
+                    this.y = 80;
+                    this.vx = 0;
+                    this.vy = 0;
+                    this.starTime = 2; 
+                }
+            }
+
+            draw() {
+                ctx.save();
+                for (let p of this.smokeParticles) {
+                    ctx.fillStyle = `rgba(180, 185, 195, ${p.alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+
+                if (this.starTime > 0 && Math.floor(Date.now() / 80) % 2 === 0) {
+                    ctx.shadowColor = '#fab005';
+                    ctx.shadowBlur = 15;
+                }
+
+                if (!this.facingRight) {
+                    ctx.scale(-1, 1);
+                    ctx.translate(-this.width, 0);
+                }
+
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2.5;
+
+                // Headlight Projective Beam
+                let beamGrad = ctx.createLinearGradient(44, 23, 144, 23);
+                beamGrad.addColorStop(0, 'rgba(255, 236, 153, 0.4)');
+                beamGrad.addColorStop(1, 'rgba(255, 236, 153, 0)');
+                ctx.fillStyle = beamGrad;
+                ctx.beginPath();
+                ctx.moveTo(42, 23);
+                ctx.lineTo(130, 0);
+                ctx.lineTo(130, 42);
+                ctx.closePath();
+                ctx.fill();
+
+                // High-Fidelity Mini Red Convertible Sports Car
+                let carBodyGrad = ctx.createLinearGradient(0, 5, 0, 32);
+                carBodyGrad.addColorStop(0, '#ff4b4b');
+                carBodyGrad.addColorStop(0.3, '#e03131');
+                carBodyGrad.addColorStop(1, '#9f1239');
+
+                ctx.fillStyle = carBodyGrad;
+                ctx.beginPath();
+                ctx.moveTo(2, 28);
+                ctx.lineTo(44, 28);
+                ctx.lineTo(44, 18);
+                ctx.lineTo(34, 18);
+                ctx.lineTo(28, 6);
+                ctx.lineTo(16, 6);
+                ctx.lineTo(10, 18);
+                ctx.lineTo(2, 18);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Windshield reflection
+                let glassGrad = ctx.createLinearGradient(16, 6, 28, 18);
+                glassGrad.addColorStop(0, '#e7f5ff');
+                glassGrad.addColorStop(0.5, '#a5d8ff');
+                glassGrad.addColorStop(1, '#3b5bdb');
+                ctx.fillStyle = glassGrad;
+                ctx.beginPath();
+                ctx.moveTo(28, 6);
+                ctx.lineTo(34, 18);
+                ctx.lineTo(24, 18);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#fcc419';
+                ctx.fillRect(8, 22, 12, 3);
+
+                ctx.fillStyle = '#ffec99';
+                ctx.beginPath();
+                ctx.arc(43, 21, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Driver Portrait (Berdasarkan imej WhatsApp Image 2026-06-12 at 2.56.52 PM_3.jpeg)
+                ctx.save();
+                ctx.translate(14, -10);
+
+                ctx.fillStyle = 'rgba(0,0,0,0.15)';
+                ctx.beginPath();
+                ctx.ellipse(10, 22, 6, 3, 0, 0, Math.PI*2);
+                ctx.fill();
+
+                ctx.fillStyle = '#ffd8a8';
+                ctx.beginPath();
+                ctx.ellipse(10, 18, 6.5, 7.5, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Rambut keriting belakang lebat
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(3.5, 16, 3, 0, Math.PI * 2);
+                ctx.arc(3, 20, 3, 0, Math.PI * 2);
+                ctx.arc(4, 24, 2.5, 0, Math.PI * 2);
+                ctx.arc(2, 18, 2.5, 0, Math.PI * 2);
+                ctx.arc(15, 12, 1.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Songkok Hitam Tinggi Melayu
+                let songkokGrad = ctx.createLinearGradient(5, 2, 15, 12);
+                songkokGrad.addColorStop(0, '#334155');
+                songkokGrad.addColorStop(0.4, '#1e293b');
+                songkokGrad.addColorStop(1, '#020617');
+                ctx.fillStyle = songkokGrad;
+                ctx.beginPath();
+                ctx.moveTo(5, 12);
+                ctx.lineTo(15, 12);
+                ctx.lineTo(14, 2);
+                ctx.lineTo(6, 2);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Alis, mata & mulut
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(11, 16.5, 1, 0, Math.PI * 2); 
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(9, 14);
+                ctx.lineTo(13, 14);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#9a3412';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(11, 19, 1.8, 0.1, Math.PI - 0.2);
+                ctx.stroke();
+
+                // Sut Hitam Klasik
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.fillStyle = '#1e293b'; 
+                ctx.fillRect(4, 25, 11, 7);
+                ctx.strokeRect(4, 25, 11, 7);
+
+                // Kolar kemeja putih
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.moveTo(7, 25);
+                ctx.lineTo(9.5, 29);
+                ctx.lineTo(12, 25);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Tali leher hitam
+                ctx.fillStyle = '#020617';
+                ctx.beginPath();
+                ctx.moveTo(9, 28);
+                ctx.lineTo(10, 28);
+                ctx.lineTo(10.5, 33);
+                ctx.lineTo(9.5, 35);
+                ctx.lineTo(8.5, 33);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.restore();
+
+                // Wheels
+                ctx.save();
+                ctx.translate(10, 32);
+                ctx.rotate(this.wheelRotation);
+                this.drawWheel();
+                ctx.restore();
+
+                ctx.save();
+                ctx.translate(34, 32);
+                ctx.rotate(this.wheelRotation);
+                this.drawWheel();
+                ctx.restore();
+
+                ctx.restore();
+            }
+
+            drawWheel() {
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.arc(0, 0, 7, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-7, 0); ctx.lineTo(7, 0);
+                ctx.moveTo(0, -7); ctx.lineTo(0, 7);
+                ctx.stroke();
+
+                ctx.fillStyle = '#f59e0b';
+                ctx.beginPath();
+                ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        class Platform {
+            constructor(x, y, w, h, type = 'brick') {
+                this.x = x;
+                this.y = y;
+                this.width = w;
+                this.height = h;
+                this.type = type; 
+            }
+
+            draw() {
+                ctx.save();
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+
+                if (this.type === 'ground') {
+                    ctx.fillStyle = '#7ec850';
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+                    ctx.fillStyle = '#c08552';
+                    ctx.fillRect(this.x, this.y + 10, this.width, this.height - 10);
+                    ctx.strokeRect(this.x, this.y + 10, this.width, this.height - 10);
+
+                    ctx.fillStyle = '#a06a3d';
+                    ctx.beginPath();
+                    for (let sx = this.x + 20; sx < this.x + this.width; sx += 60) {
+                        ctx.arc(sx, this.y + 25, 4, 0, Math.PI * 2);
+                        ctx.arc(sx + 20, this.y + 35, 2.5, 0, Math.PI * 2);
+                    }
+                    ctx.fill();
+                } else if (this.type === 'brick') {
+                    ctx.fillStyle = '#df8f5f';
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+                    ctx.strokeStyle = '#000000';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.moveTo(this.x, this.y + this.height/2);
+                    ctx.lineTo(this.x + this.width, this.y + this.height/2);
+                    ctx.moveTo(this.x + this.width/2, this.y);
+                    ctx.lineTo(this.x + this.width/2, this.y + this.height/2);
+                    ctx.moveTo(this.x + this.width/4, this.y + this.height/2);
+                    ctx.lineTo(this.x + this.width/4, this.y + this.height);
+                    ctx.moveTo(this.x + (3*this.width)/4, this.y + this.height/2);
+                    ctx.lineTo(this.x + (3*this.width)/4, this.y + this.height);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        class QuestionBlock {
+            constructor(x, y, id) {
+                this.x = x;
+                this.y = y;
+                this.width = 32;
+                this.height = 32;
+                this.id = id;
+                this.active = true;
+                this.bounceY = 0;
+            }
+
+            update() {
+                if (this.bounceY < 0) {
+                    this.bounceY += 0.55;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2.8;
+
+                if (this.active) {
+                    let pulse = Math.sin(Date.now() / 150) * 12;
+                    ctx.fillStyle = `rgb(255, ${190 + pulse}, 30)`;
+                    ctx.fillRect(this.x, this.y + this.bounceY, this.width, this.height);
+                    ctx.strokeRect(this.x, this.y + this.bounceY, this.width, this.height);
+
+                    // Penjajaran Tanda Tanya Arab (؟) Ditengah Secara Sempurna
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.font = 'bold 22px "Cairo", sans-serif';
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillText('؟', this.x + this.width / 2, this.y + this.height / 2 + this.bounceY);
+                } else {
+                    ctx.fillStyle = '#868e96';
+                    ctx.fillRect(this.x, this.y, this.width, this.height);
+                    ctx.strokeRect(this.x, this.y, this.width, this.height);
+                }
+                ctx.restore();
+            }
+
+            bump() {
+                if (!this.active) return;
+                this.bounceY = -11;
+                this.active = false;
+                isPaused = true;
+                triggerQuiz(this.id);
+            }
+        }
+
+        class LifeMushroom {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 24;
+                this.height = 24;
+                this.collected = false;
+                this.bobOffset = 0;
+            }
+
+            draw() {
+                if (this.collected) return;
+                ctx.save();
+
+                this.bobOffset = Math.sin(Date.now() / 200) * 4;
+                ctx.translate(this.x, this.y + this.bobOffset);
+
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2.5;
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.rect(6, 12, 12, 12);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#fd7e14'; 
+                ctx.beginPath();
+                ctx.arc(12, 12, 12, 0, Math.PI, true);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(12, 6, 2.5, 0, Math.PI * 2);
+                ctx.arc(6, 10, 2, 0, Math.PI * 2);
+                ctx.arc(18, 10, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        class Coin {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 16;
+                this.height = 16;
+                this.collected = false;
+            }
+
+            draw() {
+                if (this.collected) return;
+                ctx.save();
+                let spinWidth = Math.abs(Math.sin(Date.now() / 150)) * this.width;
+                ctx.fillStyle = '#fcc419';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(this.x + this.width/2, this.y + this.height/2, spinWidth/2, this.height/2, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        class Spike {
+            constructor(x, y, count = 1) {
+                this.x = x;
+                this.y = y;
+                this.width = count * 24;
+                this.height = 16;
+                this.count = count;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.fillStyle = '#94a3b8';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2.5;
+
+                for (let i = 0; i < this.count; i++) {
+                    let sx = this.x + i * 24;
+                    ctx.beginPath();
+                    ctx.moveTo(sx, this.y + this.height);
+                    ctx.lineTo(sx + 12, this.y);
+                    ctx.lineTo(sx + 24, this.y + this.height);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+        }
+
+        class Enemy {
+            constructor(x, y, type = 'evil_car') {
+                this.x = x;
+                this.y = y;
+                this.width = 32; 
+                this.height = 24;
+                this.vx = -1.3;
+                this.type = type;
+                this.alive = true;
+            }
+
+            update(platformsList) {
+                if (!this.alive) return;
+                
+                this.x += this.vx;
+
+                let onPlatform = false;
+                for (let p of platformsList) {
+                    if (this.x + this.width > p.x && this.x < p.x + p.width &&
+                        Math.abs((this.y + this.height) - p.y) < 5) {
+                        onPlatform = true;
+                        
+                        if (this.x < p.x + 2 || this.x + this.width > p.x + p.width - 2) {
+                            this.vx = -this.vx;
+                        }
+                    }
+                }
+
+                if (this.x < 0) this.vx = Math.abs(this.vx);
+            }
+
+            draw() {
+                if (!this.alive) return;
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                
+                if (this.vx > 0) {
+                    ctx.scale(-1, 1);
+                    ctx.translate(-this.width, 0);
+                }
+
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+
+                // Purple sinister body
+                ctx.fillStyle = '#310a31'; 
+                ctx.beginPath();
+                ctx.moveTo(2, 14);
+                ctx.lineTo(6, 6);
+                ctx.lineTo(24, 6);
+                ctx.lineTo(30, 14);
+                ctx.lineTo(30, 21);
+                ctx.lineTo(2, 21);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#e03131';
+                ctx.beginPath();
+                ctx.moveTo(10, 6);
+                ctx.lineTo(12, 1);
+                ctx.lineTo(14, 6);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#ff0000';
+                ctx.beginPath();
+                ctx.moveTo(2, 14);
+                ctx.lineTo(7, 10);
+                ctx.lineTo(8, 14);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Tires
+                ctx.fillStyle = '#1a1b23';
+                ctx.beginPath();
+                ctx.arc(8, 21, 5, 0, Math.PI * 2);
+                ctx.arc(24, 21, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#fab005';
+                ctx.beginPath();
+                ctx.arc(8, 21, 2, 0, Math.PI * 2);
+                ctx.arc(24, 21, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        class BirdEnemy {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 28;
+                this.height = 24;
+                this.startY = y;
+                this.shootCooldown = 120 + Math.random() * 60;
+                this.speed = 1.3;
+            }
+
+            update() {
+                let targetX = player.x;
+                let targetY = player.y - 80; 
+
+                let dx = targetX - this.x;
+                let dy = targetY - this.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+
+                if (dist < 400) {
+                    this.x += (dx / dist) * this.speed;
+                    this.y += (dy / dist) * this.speed;
+                } else {
+                    this.y = this.startY + Math.sin(Date.now() / 250) * 8;
+                }
+
+                this.shootCooldown--;
+                if (this.shootCooldown <= 0) {
+                    this.shoot();
+                    this.shootCooldown = 150 + Math.random() * 60;
+                }
+            }
+
+            shoot() {
+                let dx = player.x - this.x;
+                let dy = player.y - this.y;
+                let dist = Math.sqrt(dx * dx + dy * dy);
+
+                birdProjectiles.push({
+                    x: this.x,
+                    y: this.y + 10,
+                    vx: (dx / dist) * 4.0,
+                    vy: (dy / dist) * 4.0,
+                    width: 10,
+                    height: 10
+                });
+                gameAudio.playSFX('hurt'); 
+            }
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 2;
+
+                ctx.fillStyle = '#228be6';
+                ctx.beginPath();
+                ctx.arc(14, 12, 11, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                let wingY = Math.sin(Date.now() / 100) * 5;
+                ctx.fillStyle = '#15aabf';
+                ctx.beginPath();
+                ctx.ellipse(8, 12, 5, 8 + wingY, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#fcc419';
+                ctx.beginPath();
+                ctx.moveTo(3, 10);
+                ctx.lineTo(-4, 14);
+                ctx.lineTo(3, 18);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath();
+                ctx.arc(8, 8, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#000000';
+                ctx.beginPath();
+                ctx.arc(7, 8, 1.2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+        }
+
+        class FlagPole {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 16;
+                this.height = 250;
+                this.flagY = y + 20;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.fillStyle = '#d97706';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 3;
+                ctx.fillRect(this.x + 6, this.y, 4, this.height);
+                ctx.strokeRect(this.x + 6, this.y, 4, this.height);
+
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(8 + this.x, this.y, 8, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#40c057';
+                ctx.beginPath();
+                ctx.moveTo(this.x + 10, this.flagY);
+                ctx.lineTo(this.x + 45, this.flagY + 15);
+                ctx.lineTo(this.x + 10, this.flagY + 30);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.restore();
+            }
+        }
+
+        function initLevel(lvlNum) {
+            scrollOffset = 0;
+            score = (lvlNum === 1) ? 0 : score;
+            coins = (lvlNum === 1) ? 0 : coins;
+            lives = (lvlNum === 1) ? 3 : lives;
+            timer = 120 - (lvlNum - 1) * 20; 
+            level = lvlNum;
+            currentQuizIndex = (lvlNum - 1) * 3;
+
+            let enemySpeedFactor = 1.0 + (lvlNum - 1) * 0.35; 
+
+            player = new Player();
+            bgParticles = []; 
+            extraMushrooms = [];
+            birdEnemies = [];
+            birdProjectiles = [];
+
+            if (level === 3) {
+                dragonChase.x = 2450;
+                dragonChase.wiggleY = 0;
+                dragonChase.shootCooldown = 90;
+                dragonChase.projectiles = [];
+            } else {
+                dragonChase.x = -1000;
+                dragonChase.projectiles = [];
+            }
+
+            // Letak cendawan penambah nyawa di posisi yang tepat
+            extraMushrooms.push(new LifeMushroom(600, 176));
+            extraMushrooms.push(new LifeMushroom(1950, 176));
+
+            for (let i = 0; i < 20; i++) {
+                bgParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: 0.3 + Math.random() * 0.5,
+                    vy: 0.1 + Math.random() * 0.4,
+                    r: 2 + Math.random() * 3
+                });
+            }
+
+            platforms = [
+                new Platform(0, 400, 800, 50, 'ground'),
+                new Platform(920, 400, 600, 50, 'ground'),
+                new Platform(1650, 400, 1400, 50, 'ground')
+            ];
+
+            platforms.push(new Platform(300, 280, 120, 24, 'brick'));
+            platforms.push(new Platform(520, 200, 110, 24, 'brick'));
+            platforms.push(new Platform(1050, 280, 150, 24, 'brick'));
+            platforms.push(new Platform(1320, 200, 120, 24, 'brick'));
+            platforms.push(new Platform(1820, 280, 180, 24, 'brick'));
+            platforms.push(new Platform(2120, 200, 110, 24, 'brick'));
+
+            // Sempurnakan letak Question Blocks
+            questionBlocks = [
+                new QuestionBlock(350, 190, currentQuizIndex),
+                new QuestionBlock(1100, 190, currentQuizIndex + 1),
+                new QuestionBlock(1900, 190, currentQuizIndex + 2)
+            ];
+
+            coinsList = [
+                new Coin(320, 250), new Coin(360, 250), new Coin(400, 250),
+                new Coin(540, 160), new Coin(580, 160),
+                new Coin(1070, 240), new Coin(1120, 240),
+                new Coin(1340, 160), new Coin(1380, 160),
+                new Coin(1840, 240), new Coin(1880, 240)
+            ];
+
+            spikes = [
+                new Spike(1150, 384, 2),
+                new Spike(2000, 384, 3)
+            ];
+
+            enemies = [
+                new Enemy(450, 376),
+                new Enemy(1020, 376),
+                new Enemy(1420, 376),
+                new Enemy(2220, 376)
+            ];
+
+            enemies.forEach(e => e.vx *= enemySpeedFactor);
+
+            if (level === 3) {
+                birdEnemies.push(new BirdEnemy(400, 120));
+                birdEnemies.push(new BirdEnemy(1200, 100));
+                birdEnemies.push(new BirdEnemy(1800, 110));
+            }
+
+            flagPole = new FlagPole(2850, 150);
+
+            updateHUD();
+
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if (isPlaying && !isPaused) {
+                    timer--;
+                    document.getElementById('hud-timer').innerText = timer;
+                    if (timer <= 0) {
+                        endGame(false);
+                    }
+                }
+            }, 1000);
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-score').innerText = String(score).padStart(4, '0');
+            document.getElementById('hud-coins').innerText = String(coins).padStart(2, '0');
+            document.getElementById('hud-level').innerText = level;
+            
+            let heartString = "";
+            for (let i = 0; i < 5; i++) {
+                if (i < lives) {
+                    heartString += "❤";
+                } else {
+                    heartString += "🖤";
+                }
+            }
+            document.getElementById('hud-lives').innerText = heartString;
+        }
+
+        function drawBackground() {
+            let skyGrad = ctx.createLinearGradient(scrollOffset, 0, scrollOffset, canvas.height);
+            skyGrad.addColorStop(0, '#d1f2d9');
+            skyGrad.addColorStop(1, '#e8fbf0');
+            ctx.fillStyle = skyGrad;
+            ctx.fillRect(scrollOffset, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3;
+
+            // Parallax Hills
+            ctx.fillStyle = '#a6e297';
+            ctx.beginPath();
+            ctx.arc(scrollOffset + 150, 430, 180, Math.PI, 0);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#8fdb7e';
+            ctx.beginPath();
+            ctx.arc(scrollOffset + 500, 460, 240, Math.PI, 0);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#7bc86a';
+            ctx.beginPath();
+            ctx.arc(scrollOffset + 1100, 490, 300, Math.PI, 0);
+            ctx.fill();
+            ctx.stroke();
+
+            drawGiantBGMushroom(scrollOffset + 280, 240, '#f76707'); 
+            drawGiantBGMushroom(scrollOffset + 680, 260, '#e83e8c'); 
+
+            // Floating Particles
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            bgParticles.forEach(part => {
+                ctx.beginPath();
+                ctx.arc(scrollOffset + part.x, part.y, part.r, 0, Math.PI * 2);
+                ctx.fill();
+                
+                part.x += part.vx;
+                part.y += part.vy;
+
+                if (part.x > canvas.width) part.x = -10;
+                if (part.y > canvas.height) part.y = -10;
+            });
+
+            // Cloud outlines
+            ctx.fillStyle = '#ffffff';
+            drawCloudOutline(scrollOffset + 120, 80);
+            drawCloudOutline(scrollOffset + 520, 100);
+            drawCloudOutline(scrollOffset + 920, 70);
+        }
+
+        function drawGiantBGMushroom(x, y, capColor) {
+            ctx.save();
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.5;
+
+            ctx.fillStyle = '#f1f3f5';
+            ctx.fillRect(x + 10, y + 20, 20, 140);
+            ctx.strokeRect(x + 10, y + 20, 20, 140);
+
+            ctx.fillStyle = capColor;
+            ctx.beginPath();
+            ctx.ellipse(x + 20, y + 20, 40, 22, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(x + 10, y + 15, 6, 0, Math.PI * 2);
+            ctx.arc(x + 32, y + 23, 5, 0, Math.PI * 2);
+            ctx.arc(x - 10, y + 21, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawCloudOutline(cx, cy) {
+            ctx.save();
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.5;
+            ctx.fillStyle = '#ffffff';
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+            ctx.arc(cx + 20, cy - 8, 22, 0, Math.PI * 2);
+            ctx.arc(cx + 42, cy, 18, 0, Math.PI * 2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            if (!isPlaying) {
+                animationFrameId = null;
+                return;
+            }
+
+            if (!isPaused) {
+                player.update();
+                enemies.forEach(enemy => enemy.update(platforms));
+                questionBlocks.forEach(qb => qb.update());
+
+                if (level === 3) {
+                    birdEnemies.forEach(bird => bird.update());
+                    
+                    for (let i = birdProjectiles.length - 1; i >= 0; i--) {
+                        let proj = birdProjectiles[i];
+                        proj.x += proj.vx;
+                        proj.y += proj.vy;
+                        
+                        if (proj.x < scrollOffset - 100 || proj.x > scrollOffset + canvas.width + 100 || proj.y > canvas.height + 100) {
+                            birdProjectiles.splice(i, 1);
+                        }
+                    }
+
+                    dragonChase.wiggleY = Math.sin(Date.now() / 300) * 15;
+
+                    // Bos Naga Raksasa menembak di akhir Level 3
+                    if (player.x > 1600) {
+                        dragonChase.shootCooldown--;
+                        if (dragonChase.shootCooldown <= 0) {
+                            dragonChase.projectiles.push({
+                                x: dragonChase.x + 30, 
+                                y: 185 + dragonChase.wiggleY,
+                                vx: -4.5,
+                                vy: (player.y - (185 + dragonChase.wiggleY)) * 0.005, 
+                                radius: 15
+                            });
+                            gameAudio.playSFX('hurt');
+                            dragonChase.shootCooldown = 120 + Math.random() * 60;
+                        }
+                    }
+
+                    for (let i = dragonChase.projectiles.length - 1; i >= 0; i--) {
+                        let fireball = dragonChase.projectiles[i];
+                        fireball.x += fireball.vx;
+                        fireball.y += fireball.vy;
+
+                        if (fireball.x < scrollOffset - 100) {
+                            dragonChase.projectiles.splice(i, 1);
+                        }
+                    }
+                }
+
+                if (player.x - scrollOffset > canvas.width * 0.45 && keys.right) {
+                    scrollOffset = player.x - canvas.width * 0.45;
+                } else if (player.x - scrollOffset < canvas.width * 0.25 && keys.left) {
+                    scrollOffset = player.x - canvas.width * 0.25;
+                }
+                
+                if (scrollOffset < 0) scrollOffset = 0;
+                if (scrollOffset > levelWidth - canvas.width) scrollOffset = levelWidth - canvas.width;
+
+                resolveCollisions();
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(-scrollOffset, 0);
+
+            drawBackground();
+
+            platforms.forEach(p => p.draw());
+            spikes.forEach(s => s.draw());
+            flagPole.draw();
+            questionBlocks.forEach(qb => qb.draw());
+            coinsList.forEach(coin => coin.draw());
+            extraMushrooms.forEach(mush => mush.draw()); 
+
+            enemies.forEach(enemy => enemy.draw());
+
+            if (level === 3) {
+                birdEnemies.forEach(bird => bird.draw());
+                
+                ctx.fillStyle = '#ff922b';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 1.5;
+                for (let proj of birdProjectiles) {
+                    ctx.beginPath();
+                    ctx.arc(proj.x, proj.y, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+
+                ctx.fillStyle = '#ff3e3e';
+                ctx.strokeStyle = '#ff922b';
+                ctx.lineWidth = 2.5;
+                for (let fireball of dragonChase.projectiles) {
+                    ctx.beginPath();
+                    ctx.arc(fireball.x, fireball.y, fireball.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    
+                    ctx.fillStyle = '#fffae6';
+                    ctx.beginPath();
+                    ctx.arc(fireball.x, fireball.y, fireball.radius * 0.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                drawChasingDragon();
+            }
+
+            player.draw();
+
+            ctx.restore();
+
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function resolveCollisions() {
+            player.isGrounded = false;
+
+            for (let p of platforms) {
+                if (checkCollision(player, p)) {
+                    if (player.vy > 0 && player.y + player.height - player.vy <= p.y + 4) {
+                        player.y = p.y - player.height;
+                        player.vy = 0;
+                        player.isGrounded = true;
+                        player.jumpCount = 0;
+                    }
+                    else if (player.vy < 0 && player.y - player.vy >= p.y + p.height - 4) {
+                        player.y = p.y + p.height;
+                        player.vy = 0;
+                    }
+                }
+            }
+
+            for (let qb of questionBlocks) {
+                if (checkCollision(player, qb)) {
+                    if (player.vy < 0 && player.y - player.vy >= qb.y + qb.height - 4) {
+                        player.y = qb.y + qb.height;
+                        player.vy = 0;
+                        qb.bump();
+                    }
+                    else if (player.vy > 0 && player.y + player.height - player.vy <= qb.y + 4) {
+                        player.y = qb.y - player.height;
+                        player.vy = 0;
+                        player.isGrounded = true;
+                        player.jumpCount = 0;
+                    }
+                }
+            }
+
+            for (let mush of extraMushrooms) {
+                if (!mush.collected && checkCollision(player, mush)) {
+                    mush.collected = true;
+                    if (lives < 5) lives++; 
+                    score += 40;
+                    updateHUD();
+                    gameAudio.playSFX('powerup');
+                    showChallengeBanner("زيادة القلوب الخارقة!", "تم استرداد قلب واحد بفضل الفطر!");
+                }
+            }
+
+            for (let coin of coinsList) {
+                if (!coin.collected) {
+                    if (player.magnetTime > 0) {
+                        let dx = (player.x + player.width/2) - (coin.x + coin.width/2);
+                        let dy = (player.y + player.height/2) - (coin.y + coin.height/2);
+                        let dist = Math.sqrt(dx*dx + dy*dy);
+                        if (dist < 150) {
+                            coin.x += (dx / dist) * 5;
+                            coin.y += (dy / dist) * 5;
+                        }
+                    }
+
+                    if (checkCollision(player, coin)) {
+                        coin.collected = true;
+                        coins++;
+                        score += 10;
+                        updateHUD();
+                        gameAudio.playSFX('coin');
+                    }
+                }
+            }
+
+            for (let sp of spikes) {
+                if (checkCollision(player, sp)) {
+                    player.takeDamage();
+                }
+            }
+
+            for (let enemy of enemies) {
+                if (enemy.alive && checkCollision(player, enemy)) {
+                    if (player.vy > 0 && player.y + player.height - player.vy <= enemy.y + 8) {
+                        enemy.alive = false;
+                        player.vy = -7.5; 
+                        score += 30;
+                        updateHUD();
+                        gameAudio.playSFX('coin');
+                    } else {
+                        if (player.starTime > 0) {
+                            enemy.alive = false;
+                            score += 30;
+                            updateHUD();
+                            gameAudio.playSFX('coin');
+                        } else {
+                            player.takeDamage();
+                        }
+                    }
+                }
+            }
+
+            if (level === 3) {
+                for (let i = birdProjectiles.length - 1; i >= 0; i--) {
+                    let proj = birdProjectiles[i];
+                    if (checkCollision(player, proj)) {
+                        birdProjectiles.splice(i, 1);
+                        player.takeDamage();
+                    }
+                }
+            }
+
+            if (level === 3) {
+                let dragonBox = {
+                    x: dragonChase.x + 40,
+                    y: 100 + dragonChase.wiggleY,
+                    width: 180,
+                    height: 180
+                };
+                if (checkCollision(player, dragonBox)) {
+                    player.takeDamage(true); 
+                }
+
+                for (let i = dragonChase.projectiles.length - 1; i >= 0; i--) {
+                    let fireball = dragonChase.projectiles[i];
+                    let fbBox = {
+                        x: fireball.x - fireball.radius,
+                        y: fireball.y - fireball.radius,
+                        width: fireball.radius * 2,
+                        height: fireball.radius * 2
+                    };
+                    if (checkCollision(player, fbBox)) {
+                        dragonChase.projectiles.splice(i, 1);
+                        player.takeDamage();
+                    }
+                }
+            }
+
+            if (checkCollision(player, flagPole)) {
+                endLevelVictory();
+            }
+        }
+
+        function drawChasingDragon() {
+            let dy = Math.sin(Date.now() / 200) * 15;
+            dragonChase.wiggleY = dy;
+
+            ctx.save();
+            ctx.translate(dragonChase.x + dragonChase.width, 100 + dy);
+            ctx.scale(-1, 1);
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 3.5;
+
+            // Body
+            ctx.fillStyle = '#1e824c';
+            ctx.beginPath();
+            ctx.moveTo(10, 40);
+            ctx.quadraticCurveTo(60, 10, 110, 50);
+            ctx.quadraticCurveTo(160, 90, 180, 40);
+            ctx.lineTo(160, 150);
+            ctx.lineTo(20, 150);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Wing
+            ctx.fillStyle = '#27ae60';
+            ctx.beginPath();
+            ctx.moveTo(80, 30);
+            ctx.lineTo(140, -40);
+            ctx.lineTo(120, 60);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Head
+            ctx.fillStyle = '#2ecc71';
+            ctx.beginPath();
+            ctx.moveTo(150, 100);
+            ctx.lineTo(230, 40); 
+            ctx.lineTo(240, 70);
+            ctx.lineTo(210, 80);
+            ctx.lineTo(240, 110); 
+            ctx.lineTo(150, 140);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(215, 65); ctx.lineTo(220, 75); ctx.lineTo(225, 68);
+            ctx.moveTo(195, 110); ctx.lineTo(200, 100); ctx.lineTo(205, 112);
+            ctx.fill();
+
+            // Eyes
+            ctx.fillStyle = '#e74c3c';
+            ctx.beginPath();
+            ctx.arc(180, 65, 10, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#f1c40f';
+            ctx.beginPath();
+            ctx.arc(178, 65, 4, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (Math.random() < 0.4) {
+                ctx.fillStyle = '#e67e22';
+                ctx.beginPath();
+                ctx.arc(245 + Math.random()*20, 85 + Math.random()*15, 12, 0, Math.PI*2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function checkCollision(r1, r2) {
+            return (
+                r1.x < r2.x + r2.width &&
+                r1.x + r1.width > r2.x &&
+                r1.y < r2.y + r2.height &&
+                r1.y + r1.height > r2.y
+            );
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (!isPlaying || isPaused) return;
+            if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = true;
+            if (e.key === 'ArrowRight' || e.key === 'd') keys.right = true;
+            if (e.key === ' ' || e.key === 'ArrowUp') {
+                player.jump();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a') keys.left = false;
+            if (e.key === 'ArrowRight' || e.key === 'd') keys.right = false;
+        });
+
+        const ctrlLeft = document.getElementById('ctrl-left');
+        const ctrlRight = document.getElementById('ctrl-right');
+        const ctrlJump = document.getElementById('ctrl-jump');
+
+        function setupMobileControls() {
+            if ('ontouchstart' in window || window.innerWidth < 800) {
+                document.getElementById('mobile-controls').classList.remove('hidden');
+            }
+
+            ctrlLeft.addEventListener('touchstart', (e) => { e.preventDefault(); keys.left = true; });
+            ctrlLeft.addEventListener('touchend', (e) => { e.preventDefault(); keys.left = false; });
+            ctrlLeft.addEventListener('mousedown', () => keys.left = true);
+            ctrlLeft.addEventListener('mouseup', () => keys.left = false);
+            ctrlLeft.addEventListener('mouseleave', () => keys.left = false);
+
+            ctrlRight.addEventListener('touchstart', (e) => { e.preventDefault(); keys.right = true; });
+            ctrlRight.addEventListener('touchend', (e) => { e.preventDefault(); keys.right = false; });
+            ctrlRight.addEventListener('mousedown', () => keys.right = true);
+            ctrlRight.addEventListener('mouseup', () => keys.right = false);
+            ctrlRight.addEventListener('mouseleave', () => keys.right = false);
+
+            ctrlJump.addEventListener('touchstart', (e) => { e.preventDefault(); player.jump(); });
+            ctrlJump.addEventListener('mousedown', () => player.jump());
+        }
+
+        function triggerQuiz(qbId) {
+            const quizOverlay = document.getElementById('quiz-overlay');
+            const data = quizBank[qbId] || quizBank[0];
+
+            document.getElementById('quiz-question-num').innerText = qbId + 1;
+            document.getElementById('quiz-question-text').innerText = data.q;
+
+            const optionsContainer = document.getElementById('quiz-options-container');
+            optionsContainer.innerHTML = '';
+
+            const feedback = document.getElementById('quiz-feedback');
+            feedback.classList.add('hidden');
+
+            data.options.forEach((opt, idx) => {
+                const optBtn = document.createElement('button');
+                optBtn.className = "p-3 md:p-4 bg-slate-800/90 border-2 border-slate-700 hover:border-yellow-400 text-white font-bold rounded-xl text-right text-xs md:text-sm transition duration-150 transform hover:scale-[1.02] active:scale-[0.98]";
+                optBtn.innerText = opt;
+                
+                optBtn.addEventListener('click', () => {
+                    if (idx === data.correct) {
+                        gameAudio.playSFX('correct');
+                        feedback.className = "mt-4 text-emerald-400 text-base font-black animate-pulse uppercase tracking-wider text-center";
+                        feedback.innerHTML = "🎉 إجابة صحيحة وممتازة! +50 نقطة!";
+                        feedback.classList.remove('hidden');
+                        
+                        score += 50;
+                        updateHUD();
+                        triggerRandomPowerUp();
+
+                        setTimeout(() => {
+                            quizOverlay.classList.add('hidden');
+                            isPaused = false;
+                        }, 1500);
+                    } else {
+                        gameAudio.playSFX('wrong');
+                        feedback.className = "mt-4 text-red-500 text-base font-black uppercase tracking-wider text-center";
+                        feedback.innerHTML = "❌ إجابة خاطئة! حاول مرة أخرى في الصندوق القادم.";
+                        feedback.classList.remove('hidden');
+
+                        setTimeout(() => {
+                            quizOverlay.classList.add('hidden');
+                            isPaused = false;
+                        }, 1800);
+                    }
+                });
+
+                optionsContainer.appendChild(optBtn);
+            });
+
+            quizOverlay.classList.remove('hidden');
+        }
+
+        function triggerRandomPowerUp() {
+            const r = Math.random();
+            gameAudio.playSFX('powerup');
+            
+            if (r < 0.5) {
+                player.starTime = 10; 
+                document.getElementById('star-status').classList.remove('scale-0');
+                document.getElementById('star-status').classList.add('scale-100');
+                showChallengeBanner("تفعيل الدرع النجمي الخارق!", "أنت منيع ضد عقبات وأعداء المرحلة لمدة 10 ثوانٍ!");
+            } else {
+                player.magnetTime = 12; 
+                document.getElementById('magnet-status').classList.remove('scale-0');
+                document.getElementById('magnet-status').classList.add('scale-100');
+                showChallengeBanner("مغناطيس العملات نشط!", "سيتم جذب العملات الذهبية تلقائياً لمدة 12 ثانية!");
+            }
+        }
+
+        function showChallengeBanner(title, text) {
+            const banner = document.getElementById('challenge-banner');
+            document.getElementById('challenge-banner-text').innerText = text;
+            banner.querySelector('h3').innerText = title;
+
+            banner.classList.remove('hidden', 'opacity-0', 'scale-95');
+            banner.classList.add('opacity-100', 'scale-100');
+
+            setTimeout(() => {
+                banner.classList.remove('opacity-100', 'scale-100');
+                banner.classList.add('opacity-0', 'scale-95');
+                setTimeout(() => banner.classList.add('hidden'), 500);
+            }, 2500);
+        }
+
+        function startGameLoop() {
+            if (animationFrameId) {
+                cancelAnimationFrame(animationFrameId);
+            }
+            animationFrameId = requestAnimationFrame(gameLoop);
+        }
+
+        function endLevelVictory() {
+            isPlaying = false;
+            if (timerInterval) clearInterval(timerInterval);
+            gameAudio.stopBGM();
+            gameAudio.playSFX('win');
+
+            const baseScore = score;
+            const timeBonus = timer * 10;
+            const totalScore = baseScore + timeBonus;
+            score = totalScore;
+
+            document.getElementById('victory-title').innerText = `المستوى ${level} اكتمل بنجاح!`;
+            document.getElementById('v-base-score').innerText = baseScore;
+            document.getElementById('v-time-left').innerText = timer;
+            document.getElementById('v-bonus-score').innerText = `+${timeBonus}`;
+            document.getElementById('v-total-score').innerText = totalScore;
+
+            const btnNext = document.getElementById('btn-victory-next');
+            if (level >= 3) {
+                btnNext.innerText = "تتويج البطل المطلق!";
+            } else {
+                btnNext.innerText = "الانتقال للمستوى التالي";
+            }
+
+            document.getElementById('menu-victory').classList.remove('hidden');
+        }
+
+        function endGame(victoryCompleted = false) {
+            isPlaying = false;
+            if (timerInterval) clearInterval(timerInterval);
+            gameAudio.stopBGM();
+
+            const playerName = document.getElementById('global-player-name').value || "بطل";
+            
+            if (victoryCompleted) {
+                addScoreToLeaderboard(playerName, score);
+                document.getElementById('menu-victory').classList.add('hidden');
+                document.getElementById('menu-rank').classList.remove('hidden');
+            } else {
+                document.getElementById('go-score').innerText = String(score).padStart(4, '0');
+                document.getElementById('menu-gameover').classList.remove('hidden');
+                addScoreToLeaderboard(playerName, score);
+            }
+        }
+
+        const menuUtama = document.getElementById('menu-utama');
+        const menuCara = document.getElementById('menu-cara');
+        const menuRank = document.getElementById('menu-rank');
+        const menuTetapan = document.getElementById('menu-tetapan');
+        const menuVictory = document.getElementById('menu-victory');
+        const menuGameover = document.getElementById('menu-gameover');
+
+        function hideAllMenus() {
+            menuUtama.classList.add('hidden');
+            menuCara.classList.add('hidden');
+            menuRank.classList.add('hidden');
+            menuTetapan.classList.add('hidden');
+            menuVictory.classList.add('hidden');
+            menuGameover.classList.add('hidden');
+        }
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+            gameAudio.init();
+            hideAllMenus();
+            document.getElementById('game-hud').classList.remove('hidden');
+            document.getElementById('btn-pause').classList.remove('hidden');
+            isPlaying = true;
+            isPaused = false;
+            initLevel(1);
+            gameAudio.startBGM();
+            startGameLoop(); 
+        });
+
+        document.getElementById('btn-how').addEventListener('click', () => {
+            hideAllMenus();
+            menuCara.classList.remove('hidden');
+        });
+        document.getElementById('btn-cara-back').addEventListener('click', () => {
+            hideAllMenus();
+            menuUtama.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-leaderboard').addEventListener('click', () => {
+            renderLeaderboard();
+            hideAllMenus();
+            menuRank.classList.remove('hidden');
+        });
+        document.getElementById('btn-rank-back').addEventListener('click', () => {
+            hideAllMenus();
+            menuUtama.classList.remove('hidden');
+        });
+
+        const clearModal = document.getElementById('custom-confirm-modal');
+        document.getElementById('btn-clear-rank').addEventListener('click', () => {
+            clearModal.classList.remove('hidden');
+        });
+        document.getElementById('confirm-yes').addEventListener('click', () => {
+            leaderboard = [
+                { name: "مغامر", score: 1950 },
+                { name: "مالك", score: 1420 },
+                { name: "أمير", score: 1100 }
+            ];
+            renderLeaderboard();
+            clearModal.classList.add('hidden');
+        });
+        document.getElementById('confirm-no').addEventListener('click', () => {
+            clearModal.classList.add('hidden');
+        });
+
+        document.getElementById('btn-settings').addEventListener('click', () => {
+            hideAllMenus();
+            menuTetapan.classList.remove('hidden');
+        });
+        document.getElementById('btn-tetapan-back').addEventListener('click', () => {
+            hideAllMenus();
+            menuUtama.classList.remove('hidden');
+        });
+
+        document.getElementById('setting-bgm-toggle').addEventListener('click', (e) => {
+            gameAudio.init();
+            if (gameAudio.bgmEnabled) {
+                gameAudio.bgmEnabled = false;
+                gameAudio.stopBGM();
+                e.target.className = "px-4 py-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-bold rounded-lg transition";
+                e.target.innerText = "معطّل";
+            } else {
+                gameAudio.bgmEnabled = true;
+                gameAudio.startBGM();
+                e.target.className = "px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition";
+                e.target.innerText = "مفعّل";
+            }
+        });
+
+        document.getElementById('setting-sfx-toggle').addEventListener('click', (e) => {
+            gameAudio.init();
+            if (gameAudio.sfxEnabled) {
+                gameAudio.sfxEnabled = false;
+                e.target.className = "px-4 py-1.5 bg-red-600 hover:bg-red-500 text-white text-xs font-bold rounded-lg transition";
+                e.target.innerText = "معطّل";
+            } else {
+                gameAudio.sfxEnabled = true;
+                e.target.className = "px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg transition";
+                e.target.innerText = "مفعّل";
+            }
+        });
+
+        const btnPause = document.getElementById('btn-pause');
+        const pauseIcon = document.getElementById('pause-icon');
+        btnPause.addEventListener('click', () => {
+            if (!isPlaying) return;
+            isPaused = !isPaused;
+            if (isPaused) {
+                pauseIcon.className = "fa-solid fa-play";
+                gameAudio.stopBGM();
+            } else {
+                pauseIcon.className = "fa-solid fa-pause";
+                gameAudio.startBGM();
+            }
+        });
+
+        document.getElementById('btn-victory-next').addEventListener('click', () => {
+            if (level >= 3) {
+                endGame(true);
+            } else {
+                hideAllMenus();
+                isPlaying = true;
+                isPaused = false;
+                initLevel(level + 1); 
+                gameAudio.startBGM();
+                showChallengeBanner(`المستوى ${level} بدأ الآن!`, `احذر، زادت سرعة الحركة والأعداء الآن!`);
+                startGameLoop(); 
+            }
+        });
+
+        document.getElementById('btn-victory-menu').addEventListener('click', () => {
+            hideAllMenus();
+            document.getElementById('game-hud').classList.add('hidden');
+            btnPause.classList.add('hidden');
+            menuUtama.classList.remove('hidden');
+        });
+
+        document.getElementById('btn-gameover-retry').addEventListener('click', () => {
+            hideAllMenus();
+            isPlaying = true;
+            isPaused = false;
+            initLevel(1);
+            gameAudio.startBGM();
+            startGameLoop(); 
+        });
+
+        document.getElementById('btn-gameover-menu').addEventListener('click', () => {
+            hideAllMenus();
+            document.getElementById('game-hud').classList.add('hidden');
+            btnPause.classList.add('hidden');
+            menuUtama.classList.remove('hidden');
+        });
+
+        setupMobileControls();
+        renderLeaderboard();
+    </script>
+</body>
+</html>
